@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>All Leave Types — Unified 1-Page A4 Print Preview</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .a4-scaler {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+    }
+    /* Strict A4 sheet: 210mm x 297mm (794px x 1123px at 96dpi) matching PDF #2 */
+    .a4-page {
+      width: 794px;
+      min-height: 1123px;
+      background: #ffffff;
+      color: #111111;
+      padding: 58px 66px 48px 66px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      transform-origin: top left;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+      border: 1px solid #e5e7eb;
+      position: relative;
+    }
+    .a4-page * {
+      box-sizing: border-box;
+    }
+    /* Clean colon-aligned 2-column info grid matching PDF #2 */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 32px;
+      row-gap: 14px;
+    }
+    .info-row {
+      display: grid;
+      grid-template-columns: 112px 14px minmax(0, 1fr);
+      align-items: start;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #111111;
+    }
+    .info-row .lbl {
+      font-weight: 400;
+      color: #111111;
+    }
+    .info-row .sep {
+      font-weight: 400;
+      color: #111111;
+      text-align: center;
+    }
+    .info-row .val {
+      font-weight: 400;
+      color: #111111;
+      word-break: break-word;
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: #000000;
+      margin-bottom: 18px;
+    }
+    /* Borderless minimal table for Replacement Leave (Cuti Ganti) */
+    .cg-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin-top: 4px;
+    }
+    .cg-table th {
+      text-align: left;
+      font-weight: 600;
+      color: #111111;
+      padding: 7px 6px;
+      border-top: 1px solid #111111;
+      border-bottom: 1px solid #111111;
+    }
+    .cg-table td {
+      padding: 7px 6px;
+      color: #111111;
+      border-bottom: 1px solid #e5e7eb;
+      vertical-align: top;
+    }
+    .a4-cutoff-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 1123px;
+      border-top: 2px dashed #ef4444;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-5xl mx-auto space-y-4">
+    <!-- Top Header + Leave Type Switcher -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base font-bold text-[var(--foreground)]">All Leave Types — Unified 1-Page A4 Preview</h1>
+            <span id="fit-badge" class="px-2.5 py-0.5 text-[11px] font-bold rounded-full border">
+              Checking A4 fit...
+            </span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+            Styled 1-to-1 after <strong>LATEST - LEAVE REQUEST (SITI NUR FAQIEHA BINTI DUIS - HQ).pdf</strong> — borderless, zero boxes, strictly 1 A4 page for every leave type. No project files modified yet.
+          </p>
+        </div>
+      </div>
+
+      <!-- Leave Type Tabs -->
+      <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
+        <button id="tab-annual" onclick="setType('annual')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] transition-colors">Annual / Emergency</button>
+        <button id="tab-halfday" onclick="setType('halfday')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] transition-colors">Half-Day (AM/PM)</button>
+        <button id="tab-sick" onclick="setType('sick')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] transition-colors">Sick Leave (MC)</button>
+        <button id="tab-unpaid" onclick="setType('unpaid')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] transition-colors">Unpaid Leave (CTG)</button>
+        <button id="tab-replacement" onclick="setType('replacement')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] transition-colors">Replacement (Cuti Ganti)</button>
+        <button id="tab-maternity" onclick="setType('maternity')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] transition-colors">Maternity Leave</button>
+        <button id="tab-other" onclick="setType('other')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] transition-colors">Compassionate / Other</button>
+      </div>
+    </div>
+
+    <!-- Preview Note Strip -->
+    <div id="type-note" class="bg-[var(--card)] border border-[var(--border)] rounded-xl px-4 py-2 text-xs text-[var(--muted-foreground)]"></div>
+
+    <!-- A4 Stage -->
+    <div class="max-w-3xl mx-auto w-full space-y-6" id="stage"></div>
+  </div>
+
+  <script>
+    const LEAVE_SAMPLES = {
+      annual: {
+        note: "Reference baseline matching LATEST - LEAVE REQUEST (SITI NUR FAQIEHA BINTI DUIS - HQ).pdf.",
+        name: "Siti Nur Faqieha Binti Duis",
+        branch: "HQ",
+        phone: "018-9051817",
+        type: "Annual/Emergency Leave",
+        reason: "Urusan Keluarga Di Kuala Lumpur",
+        status: "Approved",
+        from: "26 Dec 2026",
+        to: "28 Dec 2026",
+        days: "3.0 Days",
+        sessionSub: "",
+        balance: "11.0 Days",
+        warisNama: "Mahiran Binti Mohd Nor",
+        warisHubungan: "Ibu",
+        warisPhone: "011-27091760",
+        warisAlamat: "No.60 Kampung Fikri 1 Kemaman",
+      },
+      halfday: {
+        note: "Half-Day Leave: Removed the boxed 'HALF-DAY SESSION & ATTENDANCE REQUIREMENT' card from print — session info stays cleanly under Bilangan Hari so the form remains borderless and strictly 1 A4 page.",
+        name: "Muhammad Hafiz Bin Ahmad",
+        branch: "RAYRENT - Rayhar Rent",
+        phone: "016-9873364",
+        type: "Annual/Emergency Leave",
+        reason: "Urusan Keluarga",
+        status: "Approved",
+        from: "30 Nov 2026",
+        to: "30 Nov 2026",
+        days: "0.5 Days",
+        sessionSub: "Half Day • Afternoon (PM)",
+        balance: "12.5 Days",
+        warisNama: "Hani Bin Ruslam",
+        warisHubungan: "Isteri",
+        warisPhone: "016-8479541",
+        warisAlamat: "No 18 Lorong Bunga Tanjung 35, Bandar Sentosa 24000 Kemaman, Terengganu",
+      },
+      sick: {
+        note: "Sick Leave (MC): Page 1 is the clean borderless Leave Request form, and Page 2 automatically shows the attached MC (Medical Certificate) document.",
+        name: "Ahmad Danish Bin Zulkifli",
+        branch: "KMM - Kemaman",
+        phone: "019-9421180",
+        type: "Sick Leave",
+        reason: "Demam & Selsema (Sijil Cuti Sakit Dilampirkan)",
+        status: "Approved",
+        from: "12 Dec 2026",
+        to: "13 Dec 2026",
+        days: "2.0 Days",
+        sessionSub: "",
+        balance: "12.0 Days",
+        hasMcPage: true,
+        warisNama: "Norazlina Binti Omar",
+        warisHubungan: "Ibu",
+        warisPhone: "013-9112450",
+        warisAlamat: "No. 14, Taman Chukai Jaya, 24000 Kemaman, Terengganu",
+      },
+      unpaid: {
+        note: "Unpaid Leave (Cuti Tanpa Gaji): Clean 3-column date row (Dari | Hingga | Bilangan Hari — no Baki Layak, no extra No. Tel H/P or Pengesahan lines).",
+        name: "Nurul Izzati Binti Rahman",
+        branch: "KTG - Kuala Terengganu",
+        phone: "017-9204412",
+        type: "Unpaid Leave",
+        reason: "Urusan Peribadi Di Luar Negeri",
+        status: "Approved",
+        from: "04 Jan 2027",
+        to: "06 Jan 2027",
+        days: "3.0 Days",
+        sessionSub: "",
+        hideBalance: true,
+        warisNama: "Rahman Bin Abdullah",
+        warisHubungan: "Ayah",
+        warisPhone: "012-9883104",
+        warisAlamat: "Lot 219, Jalan Sultan Mahmud, 20400 Kuala Terengganu, Terengganu",
+      },
+      replacement: {
+        note: "Replacement Leave (Cuti Ganti): Replaces the rounded blue boxes with a clean borderless summary line and hairline table so it matches the exact corporate style and stays on 1 A4 page.",
+        name: "Mohd Faizal Bin Ismail",
+        branch: "HQ",
+        phone: "016-8479541",
+        type: "Replacement Leave",
+        reason: "",
+        status: "Approved",
+        days: "1.0 Days",
+        isReplacement: true,
+        cgRows: [
+          { tarikhCuti: "15 Jan 2027", tarikhGanti: "10 Jan 2027 (Sabtu)", keterangan: "Program Pameran Umrah & Haji Cawangan HQ", jam: "8.0 Jam" },
+        ],
+        warisNama: "Ahmad Firdaus Bin Ismail",
+        warisHubungan: "Abang",
+        warisPhone: "016-8479541",
+        warisAlamat: "No. 18, Jalan Cempaka 3, Taman Cukai Utama, 24000 Kemaman, Terengganu",
+      },
+      maternity: {
+        note: "Maternity Leave (Cuti Bersalin): Clean 3-column date row (Dari | Hingga | Bilangan Hari — Baki Layak removed), strictly 1 A4 page.",
+        name: "Nurul Hidayah Binti Azman",
+        branch: "HQ",
+        phone: "013-9452210",
+        type: "Maternity Leave",
+        reason: "Cuti Bersalin",
+        status: "Approved",
+        from: "01 Feb 2027",
+        to: "09 May 2027",
+        days: "98.0 Days",
+        sessionSub: "",
+        hideBalance: true,
+        warisNama: "Azman Bin Karim",
+        warisHubungan: "Suami",
+        warisPhone: "019-9118824",
+        warisAlamat: "No. 22, Taman Fikri Perdana, 24000 Kemaman, Terengganu",
+      },
+      other: {
+        note: "Compassionate, Paternity, Marriage, Hospitalization & Hajj/Umrah Leaves follow the exact same clean 1-page format.",
+        name: "Siti Aisyah Binti Mazlan",
+        branch: "KBR - Kota Bharu",
+        phone: "014-5108832",
+        type: "Compassionate Leave",
+        reason: "Urusan Keluarga (Kematian Ahli Keluarga Terdekat)",
+        status: "Approved",
+        from: "18 Dec 2026",
+        to: "20 Dec 2026",
+        days: "3.0 Days",
+        sessionSub: "",
+        balance: "0.0 Days",
+        warisNama: "Mazlan Bin Yusuf",
+        warisHubungan: "Ayah",
+        warisPhone: "019-9841220",
+        warisAlamat: "PT 412, Taman Sri Bayam, 15200 Kota Bharu, Kelantan",
+      },
+    };
+
+    let currentType = "annual";
+
+    function renderMiddleSection(d) {
+      if (d.isReplacement) {
+        return `
+          <div style="margin-top: 26px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 10px; font-size:13.5px;">
+              <span style="font-weight:700; text-transform:uppercase; letter-spacing:0.02em;">BUTIRAN CUTI GANTI</span>
+              <span>Jumlah Hari Cuti Ganti : <strong>${d.days}</strong></span>
+            </div>
+            <table class="cg-table">
+              <thead>
+                <tr>
+                  <th style="width:18%;">Tarikh Cuti</th>
+                  <th style="width:26%;">Tarikh / Hari Ganti</th>
+                  <th style="width:42%;">Keterangan / Tugasan</th>
+                  <th style="width:14%; text-align:right;">Jam</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${d.cgRows.map(r => `
+                  <tr>
+                    <td>${r.tarikhCuti}</td>
+                    <td>${r.tarikhGanti}</td>
+                    <td>${r.keterangan}</td>
+                    <td style="text-align:right;">${r.jam}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (d.hideBalance) {
+        return `
+          <div style="margin-top: 38px; display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align:center; column-gap:16px; align-items:start;">
+            <div>
+              <div style="font-size:13.5px; color:#111; margin-bottom:10px;">Dari</div>
+              <div style="font-size:13.5px; color:#111;">${d.from}</div>
+            </div>
+            <div>
+              <div style="font-size:13.5px; color:#111; margin-bottom:10px;">Hingga</div>
+              <div style="font-size:13.5px; color:#111;">${d.to}</div>
+            </div>
+            <div>
+              <div style="font-size:13.5px; color:#111; margin-bottom:10px;">Bilangan Hari</div>
+              <div style="font-size:13.5px; color:#111;">${d.days}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div style="margin-top: 38px; display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); text-align:center; column-gap:16px; align-items:start;">
+          <div>
+            <div style="font-size:13.5px; color:#111; margin-bottom:10px;">Dari</div>
+            <div style="font-size:13.5px; color:#111;">${d.from}</div>
+          </div>
+          <div>
+            <div style="font-size:13.5px; color:#111; margin-bottom:10px;">Hingga</div>
+            <div style="font-size:13.5px; color:#111;">${d.to}</div>
+          </div>
+          <div>
+            <div style="font-size:13.5px; color:#111; margin-bottom:10px;">Bilangan Hari</div>
+            <div style="font-size:13.5px; color:#111;">${d.days}</div>
+            ${d.sessionSub ? `<div style="font-size:11.5px; color:#333; margin-top:4px;">${d.sessionSub}</div>` : ``}
+          </div>
+          <div>
+            <div style="font-size:13.5px; color:#111; margin-bottom:10px;">Baki Layak</div>
+            <div style="font-size:13.5px; color:#111;">${d.balance}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSheet(d) {
+      return `
+        <div class="a4-page" id="a4-page">
+          <!-- Header (exact match to PDF #2) -->
+          <div style="text-align:center; border-bottom: 1.5px solid #000000; padding-bottom: 18px;">
+            <div style="font-size:32px; line-height:1.15; font-weight:800; letter-spacing:0.01em; color:#000000;">
+              RAYHAR GROUP
+            </div>
+            <div style="font-size:18px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:#000000; margin-top:8px; white-space:nowrap;">
+              PERMOHONAN CUTI KAKITANGAN
+            </div>
+          </div>
+
+          <!-- MAKLUMAT KAKITANGAN -->
+          <div style="margin-top: 34px;">
+            <div class="section-title">MAKLUMAT KAKITANGAN</div>
+            <div class="info-grid">
+              <div class="info-row">
+                <span class="lbl">Nama Penuh</span>
+                <span class="sep">:</span>
+                <span class="val">${d.name}</span>
+              </div>
+              <div class="info-row">
+                <span class="lbl">Cawangan</span>
+                <span class="sep">:</span>
+                <span class="val">${d.branch}</span>
+              </div>
+
+              <div class="info-row">
+                <span class="lbl">No. Telefon</span>
+                <span class="sep">:</span>
+                <span class="val">${d.phone}</span>
+              </div>
+              <div class="info-row">
+                <span class="lbl">Jenis Cuti</span>
+                <span class="sep">:</span>
+                <span class="val">${d.type}</span>
+              </div>
+
+              ${!d.isReplacement ? `
+              <div class="info-row">
+                <span class="lbl">Sebab / Tujuan</span>
+                <span class="sep">:</span>
+                <span class="val">${d.reason}</span>
+              </div>` : `<div></div>`}
+              <div class="info-row">
+                <span class="lbl">Status</span>
+                <span class="sep">:</span>
+                <span class="val">${d.status}</span>
+              </div>
+            </div>
+
+            ${renderMiddleSection(d)}
+          </div>
+
+          <!-- MAKLUMAT WARIS (KECEMASAN) -->
+          <div style="margin-top: 46px;">
+            <div class="section-title">MAKLUMAT WARIS (KECEMASAN)</div>
+            <div class="info-grid">
+              <div class="info-row">
+                <span class="lbl">Nama</span>
+                <span class="sep">:</span>
+                <span class="val">${d.warisNama}</span>
+              </div>
+              <div class="info-row">
+                <span class="lbl">Hubungan</span>
+                <span class="sep">:</span>
+                <span class="val">${d.warisHubungan}</span>
+              </div>
+
+              <div class="info-row">
+                <span class="lbl">No. Telefon</span>
+                <span class="sep">:</span>
+                <span class="val">${d.warisPhone}</span>
+              </div>
+              <div class="info-row">
+                <span class="lbl">Alamat</span>
+                <span class="sep">:</span>
+                <span class="val">${d.warisAlamat}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- KELULUSAN (exact left-aligned 3-column layout matching PDF #2) -->
+          <div style="margin-top: 52px;">
+            <div class="section-title">KELULUSAN</div>
+
+            <div style="display:grid; grid-template-columns: 1.05fr 1.25fr 0.85fr; column-gap:24px; text-align:left;">
+              <!-- Row 1: Top Action Labels -->
+              <div style="font-size:13px; color:#111111; white-space:nowrap; padding-bottom: 102px;">
+                Diluluskan / Tidak Diluluskan
+              </div>
+              <div style="font-size:13px; color:#111111; white-space:nowrap; padding-bottom: 102px;">
+                Dicadangkan / Diluluskan Oleh :
+              </div>
+              <div style="font-size:13px; color:#111111; white-space:nowrap; padding-bottom: 102px;">
+                Dicadangkan Oleh :
+              </div>
+
+              <!-- Row 2: Signature Lines + Role Titles -->
+              <div style="border-top: 1.25px solid #000000; padding-top: 8px; font-size:13px; color:#111111; white-space:nowrap;">
+                Pengarah Urusan / Pengarah
+              </div>
+              <div style="border-top: 1.25px solid #000000; padding-top: 8px; font-size:13px; color:#111111; white-space:nowrap;">
+                Pengurus Haji &amp; Umrah / Kewangan
+              </div>
+              <div style="border-top: 1.25px solid #000000; padding-top: 8px; font-size:13px; color:#111111; white-space:nowrap;">
+                Pegawai Cawangan
+              </div>
+
+              <!-- Row 3: Tarikh -->
+              <div style="font-size:12.5px; color:#111111; padding-top: 22px;">Tarikh:</div>
+              <div style="font-size:12.5px; color:#111111; padding-top: 22px;">Tarikh:</div>
+              <div style="font-size:12.5px; color:#111111; padding-top: 22px;">Tarikh:</div>
+            </div>
+          </div>
+
+          <!-- Footer Disclaimer (subtle top hairline matching PDF #2) -->
+          <div style="margin-top: auto; padding-top: 28px; width:100%;">
+            <div style="border-top: 1px solid #d4d4d8; padding-top: 14px; font-size:11.5px; font-style:italic; text-align:center; color:#111111;">
+              Borang ini sah digunakan sebagai bukti rasmi cuti kakitangan setelah mendapat kelulusan pihak pengurusan.
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMcPage(d) {
+      return `
+        <div class="a4-page" id="a4-mc-page" style="justify-content:flex-start;">
+          <div style="text-align:center; margin-bottom:28px;">
+            <div style="display:inline-block; font-size:20px; font-weight:700; text-transform:uppercase; letter-spacing:0.12em; color:#000000; border-bottom:2px solid #000000; padding-bottom:8px;">
+              MC DOCUMENT
+            </div>
+          </div>
+
+          <!-- Sample MC Attachment Preview -->
+          <div style="flex:1; display:flex; align-items:center; justify-content:center;">
+            <div style="width:100%; max-width:560px; border:1.5px solid #cbd5e1; border-radius:10px; padding:36px 32px; background:#f8fafc; text-align:left; color:#111111;">
+              <div style="text-align:center; border-bottom:1px solid #cbd5e1; padding-bottom:14px; margin-bottom:20px;">
+                <div style="font-size:16px; font-weight:800; letter-spacing:0.05em;">KLINIK KESIHATAN KEMAMAN</div>
+                <div style="font-size:12px; color:#475569; margin-top:4px;">SIJIL CUTI SAKIT / MEDICAL CERTIFICATE</div>
+              </div>
+              <div style="font-size:13px; line-height:1.85; color:#1e293b;">
+                <div><strong>Nama Pesakit :</strong> ${d.name}</div>
+                <div><strong>Tarikh Cuti :</strong> ${d.from} hingga ${d.to} (${d.days})</div>
+                <div><strong>Catatan :</strong> Tidak sihat untuk bertugas dan dinasihatkan berehat.</div>
+              </div>
+              <div style="margin-top:42px; display:flex; justify-content:space-between; font-size:12px; color:#475569;">
+                <span>Tarikh: ${d.from}</span>
+                <span>Tandatangan &amp; Cop Pegawai Perubatan</span>
+              </div>
+              <div style="margin-top:24px; padding-top:12px; border-top:1px dashed #cbd5e1; font-size:11px; font-style:italic; text-align:center; color:#64748b;">
+                (Uploaded MC image / PDF attachment renders here on Page 2)
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateScaleAndFit() {
+      const page1 = document.getElementById("a4-page");
+      const badge = document.getElementById("fit-badge");
+      if (!page1) return;
+
+      page1.style.minHeight = "0px";
+      const naturalHeight = page1.scrollHeight;
+      page1.style.minHeight = "1123px";
+
+      const fits = naturalHeight <= 1123;
+      const pct = Math.round((naturalHeight / 1123) * 100);
+      const isSick = Boolean(LEAVE_SAMPLES[currentType]?.hasMcPage);
+      if (fits) {
+        badge.textContent = isSick
+          ? `✓ Page 1 Fits A4 (${pct}%) + Page 2 MC`
+          : `✓ Fits 1 A4 Page (${pct}% height)`;
+        badge.style.backgroundColor = "rgba(16, 185, 129, 0.14)";
+        badge.style.color = "#059669";
+        badge.style.borderColor = "rgba(16, 185, 129, 0.35)";
+      } else {
+        badge.textContent = `⚠ Overflows A4 by ${naturalHeight - 1123}px`;
+        badge.style.backgroundColor = "rgba(239, 68, 68, 0.14)";
+        badge.style.color = "#dc2626";
+        badge.style.borderColor = "rgba(239, 68, 68, 0.35)";
+        const line = document.createElement("div");
+        line.className = "a4-cutoff-line";
+        page1.appendChild(line);
+      }
+
+      document.querySelectorAll(".a4-scaler").forEach((wrap) => {
+        const pg = wrap.querySelector(".a4-page");
+        if (!pg) return;
+        const scale = Math.min(1, wrap.clientWidth / 794);
+        pg.style.transform = `scale(${scale})`;
+        wrap.style.height = `${Math.ceil(pg.offsetHeight * scale) + 12}px`;
+      });
+    }
+
+    function setType(key) {
+      currentType = key;
+      Object.keys(LEAVE_SAMPLES).forEach((k) => {
+        const btn = document.getElementById("tab-" + k);
+        if (k === key) {
+          btn.style.backgroundColor = "var(--primary)";
+          btn.style.color = "var(--primary-foreground)";
+          btn.style.borderColor = "var(--primary)";
+        } else {
+          btn.style.backgroundColor = "transparent";
+          btn.style.color = "var(--muted-foreground)";
+          btn.style.borderColor = "var(--border)";
+        }
+      });
+
+      const d = LEAVE_SAMPLES[key];
+      document.getElementById("type-note").textContent = d.note;
+      const stage = document.getElementById("stage");
+      if (d.hasMcPage) {
+        stage.innerHTML = `
+          <div class="space-y-1.5">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)] px-1">Page 1 — Leave Request Form</div>
+            <div class="a4-scaler">${renderSheet(d)}</div>
+          </div>
+          <div class="space-y-1.5">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)] px-1">Page 2 — MC (Medical Certificate) Attachment</div>
+            <div class="a4-scaler">${renderMcPage(d)}</div>
+          </div>
+        `;
+      } else {
+        stage.innerHTML = `<div class="a4-scaler">${renderSheet(d)}</div>`;
+      }
+      requestAnimationFrame(updateScaleAndFit);
+    }
+
+    window.addEventListener("resize", updateScaleAndFit);
+    setType("annual");
+  </script>
+</body>
+</html>
